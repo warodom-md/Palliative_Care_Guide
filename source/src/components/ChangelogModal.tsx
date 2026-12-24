@@ -2,9 +2,15 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Language } from '../types';
 
-export const APP_VERSION = '1.0.25';
+export const APP_VERSION = '1.0.26';
 
 const CHANGELOG = [
+  {
+    version: '1.0.26',
+    date: '2026-12-24',
+    en: ['The version number is now at the bottom of the page, as on the MED Library home page. Tap it to open this update log.'],
+    th: ['เลขเวอร์ชันย้ายไปอยู่ด้านล่างของหน้า เหมือนหน้าแรกของ MED Library แตะเพื่อเปิดประวัติการอัปเดตนี้'],
+  },
   {
     version: '1.0.25',
     date: '2026-11-26',
