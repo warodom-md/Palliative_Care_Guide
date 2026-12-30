@@ -140,7 +140,7 @@ const Fold: React.FC<{ title: string; icon: React.ReactNode; right?: React.React
 export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalone = false }) => {
   const saved = useRef(loadSaved()).current;
   // Current regimen: one or more opioids (e.g. long-acting + PRN doses used in 24 h), summed to one OME
-  const [sources, setSources] = useState<SourceRow[]>([{ id: saved.from, dose: 60 }]);
+  const [sources, setSources] = useState<SourceRow[]>([{ id: saved.from, dose: saved.from === 'morphine_oral' ? 60 : 0 }]); // 60 is a morphine figure: never pre-fill it in another drug's unit
   const [targetDrugId, setTargetDrugId] = useState<string>(saved.to);
   const [crossTolerancePercent, setCrossTolerancePercent] = useState<number>(saved.pct); // 0%, 25%, 33%, 50%
   const [renalStatus, setRenalStatus] = useState<'normal' | 'moderate' | 'severe'>(saved.renal); // eGFR
@@ -176,6 +176,8 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
   // 1. Calculate Oral Morphine Milligram Equivalent (OME), summed over every current opioid
   const omeParts = sources.map((s) => (s.dose || 0) * drugOf(s.id).factorToOralMorphine);
   const ome24h = omeParts.reduce((a, b) => a + b, 0);
+
+  const noDose = !(ome24h > 0); // nothing entered: no result, no rescue dose, no prescription
 
   // 2. Apply cross-tolerance reduction
   const reductionFactor = 1 - crossTolerancePercent / 100;
@@ -223,8 +225,9 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
 
   // One-line "why this dose": OME -> reduction -> (CPG band) -> result
   const r1 = (n: number) => Math.round(n * 10) / 10;
-  const whyLine =
-    (omeParts.length > 1 ? `${omeParts.map(r1).join(' + ')} = ` : '') +
+  const whyLine = noDose
+    ? (en ? 'Enter the current dose' : 'กรอกขนาดยาที่ใช้อยู่')
+    : (omeParts.length > 1 ? `${omeParts.map(r1).join(' + ')} = ` : '') +
     `${r1(ome24h)} OME` +
     (crossTolerancePercent ? ` −${crossTolerancePercent}% = ${r1(targetOme)} OME` : '') +
     (((targetDrug.id === 'fentanyl_patch' && !belowPatchRange) || (targetDrug.id === 'fentanyl_parenteral' && !fentIvBelow)) && matchedRow ? ` → CPG ${matchedRow.oralMorphineRange.replace(' mg/day', '')}` : '');
@@ -241,7 +244,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     return r1(ome * targetDrug.factorFromOralMorphine);
   };
   const tramRange: { lo: number; hi: number } | null = (() => {
-    if (sources.length !== 1 || isTram(sources[0].id) === isTram(targetDrug.id)) return null;
+    if (noDose || sources.length !== 1 || isTram(sources[0].id) === isTram(targetDrug.id)) return null;
     if (isTram(targetDrug.id)) return { lo: r1(targetOme * 5), hi: r1(targetOme * 10) };
     const dose = sources[0].dose || 0;
     const a = doseForOme(dose * 0.1 * reductionFactor);
@@ -253,7 +256,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     : '';
 
   // IV/SC fentanyl result explained as an infusion rate
-  const fentIvLine = targetDrug.id !== 'fentanyl_parenteral'
+  const fentIvLine = noDose || targetDrug.id !== 'fentanyl_parenteral'
     ? ''
     : fentIvBelow
       ? (en ? `Below Table 9.1.3 (< 20 mg OME/day): 100 : 1 ratio used, about ${r1(roundedTargetDose / 24)} mcg/h` : `ต่ำกว่าตาราง 9.1.3 (< 20 มก. OME/วัน): ใช้อัตราส่วน 100 : 1 ประมาณ ${r1(roundedTargetDose / 24)} mcg/ชม.`)
@@ -263,7 +266,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
   const handleSwap = () => {
     if (sources.length > 1) return;
     setTargetDrugId(sources[0].id);
-    setSources([{ id: targetDrugId, dose: belowPatchRange ? 0 : roundedTargetDose }]);
+    setSources([{ id: targetDrugId, dose: noDose || belowPatchRange ? 0 : roundedTargetDose }]);
   };
 
   // Fixed-strength products: round the per-dose amount down to what can be made up from real tablets/capsules
@@ -272,7 +275,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
   const practical = product ? { ...makeUp(productPerDoseCalc, product.strengths), min: Math.min(...product.strengths), perDay: product.perDay } : null;
   const practicalDaily = practical ? practical.amount * practical.perDay : 0;
   const everyH = practical ? 24 / practical.perDay : 0;
-  const practicalLine = !practical
+  const practicalLine = noDose || !practical
     ? ''
     : practical.amount === 0
       ? (en ? `Below the smallest strength (${practical.min} mg per dose): use immediate-release morphine` : `ต่ำกว่าขนาดเม็ดเล็กสุด (${practical.min} มก. ต่อครั้ง): ใช้ morphine ชนิด IR แทน`)
@@ -318,6 +321,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
   // Generate Sample Clinical Prescription
   const generatePrescriptionText = () => {
     if (naive) return generateNaiveRx();
+    if (noDose) return 'N/A: enter the current opioid dose.';
     let regularRx = '';
     let breakthroughRx = '';
     const roundNote = practical && practical.amount > 0 && practicalDaily < r1(roundedTargetDose)
@@ -419,7 +423,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
           ? `${fmtN(rawRatio)} ${fromFirst.unit} : 1 ${targetDrug.unit}`
           : `1 ${fromFirst.unit} : ${fmtN(1 / rawRatio)} ${targetDrug.unit}`);
 
-  const resultText = belowPatchRange ? 'N/A' : `${roundedTargetDose} ${targetDrug.unit}`;
+  const resultText = noDose || belowPatchRange ? 'N/A' : `${roundedTargetDose} ${targetDrug.unit}`;
 
   return (
     <div className="space-y-4 md:space-y-6 animate-fadeIn pb-16 lg:pb-0">
@@ -697,10 +701,10 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
             <span className={labelCls}>{en ? 'Equianalgesic dose' : 'ขนาดยาเทียบเคียง'}</span>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl sm:text-5xl font-extrabold text-indigo-600 dark:text-indigo-300">
-                {belowPatchRange ? 'N/A' : roundedTargetDose}
+                {noDose || belowPatchRange ? 'N/A' : roundedTargetDose}
               </span>
               <span className="text-lg font-bold text-slate-500 dark:text-slate-400">
-                {belowPatchRange ? '' : targetDrug.unit}
+                {noDose || belowPatchRange ? '' : targetDrug.unit}
               </span>
             </div>
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">{shortName(targetDrug)}</p>
@@ -725,7 +729,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
                 : (en ? 'Breakthrough (PRN), morphine IR PO' : 'ยาแก้ปวดฉับพลัน (PRN) morphine IR กิน')}
             </span>
             <span className="font-bold text-amber-700 dark:text-amber-400 shrink-0">
-              {prnFent ? `${prnFentMin} - ${prnFentMax} mcg` : `${prnMin} - ${prnMax} mg`}
+              {noDose ? 'N/A' : prnFent ? `${prnFentMin} - ${prnFentMax} mcg` : `${prnMin} - ${prnMax} mg`}
             </span>
           </div>
           {renalStatus !== 'normal' && (
@@ -736,14 +740,14 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
             </p>
           )}
 
-          {targetDrug.id === 'fentanyl_patch' && !belowPatchRange && (
+          {targetDrug.id === 'fentanyl_patch' && !noDose && !belowPatchRange && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>{en ? 'Not for first-line titration: switch to the patch only once pain is stable on another opioid. It takes 12-24 h to act, so keep the previous opioid for 24 h after the first patch (CPG p. 93).' : 'ไม่ใช้เป็นอันดับแรกในการปรับยา: เปลี่ยนเป็นแผ่นแปะเมื่อปวดคงที่ด้วยโอปิออยด์ตัวอื่นแล้วเท่านั้น แผ่นแปะออกฤทธิ์ช้า 12-24 ชม. ให้ยาเดิมต่ออีก 24 ชม. หลังแปะแผ่นแรก (CPG หน้า 93)'}</span>
             </div>
           )}
 
-          {belowPatchRange && (
+          {!noDose && belowPatchRange && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>
@@ -957,7 +961,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
         >
           <span className="min-w-0 truncate text-xs font-semibold text-slate-600 dark:text-slate-300">&rarr; {naive ? (en ? 'Morphine IR' : 'Morphine IR') : shortName(targetDrug)}</span>
           <span className="shrink-0 text-base font-extrabold text-indigo-600 dark:text-indigo-300">{naive ? '5-10 mg' : resultText}</span>
-          <span className="shrink-0 text-[11px] font-bold text-amber-700 dark:text-amber-400">{naive ? 'q2-4 h' : (prnFent ? `PRN fent ${prnFentMin}-${prnFentMax} mcg` : `PRN ${prnMin}-${prnMax}${prnSc ? ' SC' : ''}`)}</span>
+          <span className="shrink-0 text-[11px] font-bold text-amber-700 dark:text-amber-400">{naive ? 'q2-4 h' : noDose ? 'PRN N/A' : (prnFent ? `PRN fent ${prnFentMin}-${prnFentMax} mcg` : `PRN ${prnMin}-${prnMax}${prnSc ? ' SC' : ''}`)}</span>
         </button>
       )}
     </div>

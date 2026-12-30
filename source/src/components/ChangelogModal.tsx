@@ -2,9 +2,15 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Language } from '../types';
 
-export const APP_VERSION = '1.0.26';
+export const APP_VERSION = '1.0.27';
 
 const CHANGELOG = [
+  {
+    version: '1.0.27',
+    date: '2026-12-30',
+    en: ['Opioid calculator: an empty or 0 current dose now shows N/A, with no breakthrough dose or draft order. After reopening, 60 is filled in only for oral morphine, never in another drug’s unit.'],
+    th: ['เครื่องคำนวณ opioid: ถ้าขนาดยาที่ใช้อยู่ว่างหรือเป็น 0 จะแสดง N/A และไม่แสดงยา PRN หรือร่างคำสั่งยา เมื่อเปิดใหม่จะเติมเลข 60 ให้เฉพาะ morphine กิน ไม่เติมในหน่วยของยาอื่น']
+  },
   {
     version: '1.0.26',
     date: '2026-12-24',
