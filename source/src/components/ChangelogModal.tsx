@@ -2,9 +2,15 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Language } from '../types';
 
-export const APP_VERSION = '1.0.27';
+export const APP_VERSION = '1.0.28';
 
 const CHANGELOG = [
+  {
+    version: '1.0.28',
+    date: '2026-12-31',
+    en: ['Opioid calculator, fentanyl patch and IV/SC fentanyl: above 584 mg oral morphine/day the dose no longer jumps (it gave 250 mcg/h at 585). It now follows Table 2 of the US fentanyl patch label (175 to 300 mcg/h up to 1124 mg/day) with a notice, and shows N/A above 1124 mg/day.', 'Opioid calculator, IV/SC fentanyl: also shows the dose the single-dose 100 : 1 ratio would give, because the two methods differ about 4 times.'],
+    th: ['เครื่องคำนวณ opioid แผ่นแปะและ fentanyl ฉีด IV/SC: เมื่อ morphine กินเกิน 584 มก./วัน ขนาดไม่กระโดดอีก (เดิมได้ 250 mcg/ชม. ที่ 585) ตอนนี้ใช้ตาราง 2 ของฉลาก fentanyl แผ่นแปะของสหรัฐฯ (175 ถึง 300 mcg/ชม. จนถึง 1124 มก./วัน) พร้อมข้อความแจ้ง และแสดง N/A เมื่อเกิน 1124 มก./วัน', 'เครื่องคำนวณ opioid fentanyl ฉีด IV/SC: แสดงขนาดที่ได้จากอัตราส่วนครั้งเดียว 100 : 1 ด้วย เพราะสองวิธีต่างกันประมาณ 4 เท่า'],
+  },
   {
     version: '1.0.27',
     date: '2026-12-30',

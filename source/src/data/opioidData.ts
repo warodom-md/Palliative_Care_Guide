@@ -206,3 +206,15 @@ export const THAI_CPG_FENTANYL_TABLE: ThaiCpgFentanylTableEntry[] = [
   { oralMorphineRange: '405 - 494 mg/day', minOralMorphine: 405, maxOralMorphine: 494, patchDoseMcgHr: 125 },
   { oralMorphineRange: '495 - 584 mg/day', minOralMorphine: 495, maxOralMorphine: 584, patchDoseMcgHr: 150 }
 ];
+
+// Above the Thai table (> 584 mg/day) the Thai CPG gives nothing. These are the next bands of Table 2 of the US fentanyl
+// transdermal system label (SpecGx, openFDA set id e15a7e9b-8025-49dd-9a6d-bafcccf1959f, label dated 2026-04-30). The label
+// gives 300 mcg/h (several patches) as its last band; above 1124 mg/day the app shows N/A.
+export const US_LABEL_FENTANYL_ABOVE: ThaiCpgFentanylTableEntry[] = [
+  { oralMorphineRange: '585 - 674 mg/day', minOralMorphine: 585, maxOralMorphine: 674, patchDoseMcgHr: 175 },
+  { oralMorphineRange: '675 - 764 mg/day', minOralMorphine: 675, maxOralMorphine: 764, patchDoseMcgHr: 200 },
+  { oralMorphineRange: '765 - 854 mg/day', minOralMorphine: 765, maxOralMorphine: 854, patchDoseMcgHr: 225 },
+  { oralMorphineRange: '855 - 944 mg/day', minOralMorphine: 855, maxOralMorphine: 944, patchDoseMcgHr: 250 },
+  { oralMorphineRange: '945 - 1034 mg/day', minOralMorphine: 945, maxOralMorphine: 1034, patchDoseMcgHr: 275 },
+  { oralMorphineRange: '1035 - 1124 mg/day', minOralMorphine: 1035, maxOralMorphine: 1124, patchDoseMcgHr: 300 }
+];

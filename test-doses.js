@@ -70,6 +70,20 @@ async function opioid() {
     await set(dose(), ome);
     check(`${ome} mg oral morphine to patch: ${want}`, big() === want, big());
   }
+  // Above the Thai table: US label Table 2 bands (175-300 mcg/h), N/A above 1124 mg/day, never a guess
+  for (const [ome, want] of [['585', '175mcg/hr'], ['674', '175mcg/hr'], ['675', '200mcg/hr'], ['1124', '300mcg/hr'], ['1125', 'N/A'], ['5000', 'N/A']]) {
+    await set(dose(), ome);
+    check(`${ome} mg oral morphine to patch: ${want}`, big() === want, big());
+    if (want === 'N/A') check(`${ome} mg to patch: no draft order for a patch`, !/Fentanyl Transdermal Patch \d/.test(draft()), draft());
+  }
+  await set($('#op-to'), 'fentanyl_parenteral');
+  for (const [ome, want] of [['584', '3600mcg/day'], ['585', '4200mcg/day'], ['1124', '7200mcg/day'], ['1125', 'N/A']]) {
+    await set(dose(), ome);
+    check(`${ome} mg oral morphine to IV/SC fentanyl: ${want}`, big() === want, big());
+  }
+  await set(dose(), '30');
+  check('30 mg oral morphine to IV/SC fentanyl: also shows the 100 : 1 figure', /100 : 1 would give about 4\.2 mcg\/h/.test(result()), result());
+  await set($('#op-to'), 'fentanyl_patch');
   await click(button(/^25%$/));
   await set(dose(), '60');
   await set($('#op-to'), 'morphine_parenteral');
