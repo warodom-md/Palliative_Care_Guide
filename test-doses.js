@@ -75,6 +75,7 @@ async function opioid() {
     await set(dose(), ome);
     check(`${ome} mg oral morphine to patch: ${want}`, big() === want, big());
     if (want === 'N/A') check(`${ome} mg to patch: no draft order for a patch`, !/Fentanyl Transdermal Patch \d/.test(draft()), draft());
+    if (want === 'N/A') check(`${ome} mg to patch: no breakthrough dose in the draft`, /Breakthrough dose not calculated/.test(draft()) && !/Injection .*mg/.test(draft().split('2.')[1] || ''), draft());
   }
   await set($('#op-to'), 'fentanyl_parenteral');
   for (const [ome, want] of [['584', '3600mcg/day'], ['585', '4200mcg/day'], ['1124', '7200mcg/day'], ['1125', 'N/A']]) {
@@ -82,7 +83,7 @@ async function opioid() {
     check(`${ome} mg oral morphine to IV/SC fentanyl: ${want}`, big() === want, big());
   }
   await set(dose(), '30');
-  check('30 mg oral morphine to IV/SC fentanyl: also shows the 100 : 1 figure', /100 : 1 would give about 4\.2 mcg\/h/.test(result()), result());
+  check('30 mg oral morphine to IV/SC fentanyl: also shows the opioid-naive 100 : 1 figure', /100 : 1 gives about 4\.2 mcg\/h/.test(result()), result());
   await set($('#op-to'), 'fentanyl_patch');
   await click(button(/^25%$/));
   await set(dose(), '60');

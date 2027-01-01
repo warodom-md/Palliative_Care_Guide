@@ -270,7 +270,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     ? ''
     : fentIvBelow
       ? (en ? `Below Table 9.1.3 (< 20 mg OME/day): 100 : 1 ratio used, about ${r1(roundedTargetDose / 24)} mcg/h` : `ต่ำกว่าตาราง 9.1.3 (< 20 มก. OME/วัน): ใช้อัตราส่วน 100 : 1 ประมาณ ${r1(roundedTargetDose / 24)} mcg/ชม.`)
-      : (en ? `= ${r1(roundedTargetDose / 24)} mcg/h by IV/SC infusion (patch band, same mcg/h). The single-dose ratio 100 : 1 would give about ${r1(targetOme / 0.3 / 24)} mcg/h, so check this dose against the patient` : `= ${r1(roundedTargetDose / 24)} mcg/ชม. หยด IV/SC (ช่วงแผ่นแปะ ใช้ mcg/ชม. เท่ากัน) ถ้าใช้อัตราส่วนครั้งเดียว 100 : 1 จะได้ประมาณ ${r1(targetOme / 0.3 / 24)} mcg/ชม. ควรเทียบขนาดนี้กับผู้ป่วยก่อนให้`);
+      : (en ? `= ${r1(roundedTargetDose / 24)} mcg/h by IV/SC infusion (patch band, same mcg/h): for patients already on chronic opioids. For opioid-naive patients the single-dose ratio 100 : 1 gives about ${r1(targetOme / 0.3 / 24)} mcg/h. Choose by the patient` : `= ${r1(roundedTargetDose / 24)} mcg/ชม. หยด IV/SC (ช่วงแผ่นแปะ ใช้ mcg/ชม. เท่ากัน) สำหรับผู้ป่วยที่ได้โอปิออยด์ต่อเนื่องอยู่แล้ว ส่วนผู้ป่วยที่ยังไม่เคยได้ (opioid-naive) อัตราส่วนครั้งเดียว 100 : 1 ได้ประมาณ ${r1(targetOme / 0.3 / 24)} mcg/ชม. เลือกตามผู้ป่วย`);
 
   // Swap: the result becomes the current regimen (units differ, so the dose is carried over too)
   const handleSwap = () => {
@@ -380,6 +380,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     if (tramRange) regularRx += `\n   Published tramadol ratios range 5-10 : 1, giving ${tramRangeText}.`;
     breakthroughRx = `${prnFent ? `2. Fentanyl Injection (50 mcg/mL) ${prnFentMin} - ${prnFentMax} mcg SC PRN for breakthrough pain.\n   Kidney disease: morphine avoided (CPG p. 91); 100 : 1 ratio. How often: per local protocol.` : prnSc ? `2. Morphine Injection (10 mg/mL) ${prnMin} - ${prnMax} mg\n   Give SC every 2-4 hours PRN for breakthrough pain (oral dose ÷ 3, CPG p. 93).` : `2. Morphine IR Oral (Syrup or Tablet) ${breakthroughOmeMin} - ${breakthroughOmeMax} mg\n   Take PO every 2-4 hours PRN for breakthrough pain. (Max 4-6 doses/day).`}\n3. Senna (7.5 mg) 2-4 tablets PO at bedtime daily (Laxative co-prescription).${renalStatus !== 'normal' ? '\n   NOTE: Thai CPG advises against morphine in kidney disease; if used, monitor closely for overdose.' : ''}`;
 
+    if (abovePatchRange) breakthroughRx = '2. Breakthrough dose not calculated (above 1124 mg OME/day). Ask a palliative care or pain specialist.';
     return `${regularRx}\n\n${breakthroughRx}`;
   };
 
@@ -741,7 +742,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
                 : (en ? 'Breakthrough (PRN), morphine IR PO' : 'ยาแก้ปวดฉับพลัน (PRN) morphine IR กิน')}
             </span>
             <span className="font-bold text-amber-700 dark:text-amber-400 shrink-0">
-              {noDose ? 'N/A' : prnFent ? `${prnFentMin} - ${prnFentMax} mcg` : `${prnMin} - ${prnMax} mg`}
+              {noDose || abovePatchRange ? 'N/A' : prnFent ? `${prnFentMin} - ${prnFentMax} mcg` : `${prnMin} - ${prnMax} mg`}
             </span>
           </div>
           {renalStatus !== 'normal' && (
