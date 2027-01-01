@@ -294,7 +294,7 @@ export const SYMPTOMS_DATA: SymptomDetail[] = [
         drug: 'Hyoscine butylbromide (Buscopan®)',
         route: 'SC / IV',
         dose: '20 mg',
-        frequency: 'Every 4-6 hours PRN or regular (Max 100 mg/day)',
+        frequency: 'Every 4-6 hours PRN or regular. UK product label: max 100 mg/day, for IM/IV use. Palliative formulary (Duke-NUS, Singapore): 20 mg SC every 4 h, or 60-240 mg/24 h by continuous SC infusion',
         indicationOrNote: 'For terminal airway secretions ("Death Rattle"). Does NOT cross blood-brain barrier (less central delirium).'
       },
       {
@@ -345,7 +345,7 @@ export const SYMPTOMS_DATA: SymptomDetail[] = [
         drug: 'Hyoscine butylbromide (Buscopan®)',
         route: 'SC หรือ IV',
         dose: '20 มก.',
-        frequency: 'ทุก 4-6 ชม. PRN หรือฉีดประจำ (สูงสุด 100 มก./วัน)',
+        frequency: 'ทุก 4-6 ชม. PRN หรือฉีดประจำ ฉลากยาสหรัฐอังกฤษ: สูงสุด 100 มก./วัน สำหรับฉีด IM/IV ตำรายาประคับประคอง (Duke-NUS สิงคโปร์): 20 มก. SC ทุก 4 ชม. หรือ 60-240 มก./24 ชม. แบบหยด SC ต่อเนื่อง',
         indicationOrNote: 'ยาลดเสมหะคั่งในคอหอย (Death Rattle) ไม่ผ่านเข้าสมอง จึงไม่ทำให้สับสนเพ้อ'
       },
       {

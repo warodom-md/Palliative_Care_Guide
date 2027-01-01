@@ -2,9 +2,15 @@ import React from 'react';
 import { X } from 'lucide-react';
 import { Language } from '../types';
 
-export const APP_VERSION = '1.0.28';
+export const APP_VERSION = '1.0.29';
 
 const CHANGELOG = [
+  {
+    version: '1.0.29',
+    date: '2027-01-01',
+    en: ['Emergencies, hypercalcemia: zoledronic acid no longer says to cut the dose at CrCl 30-60 for every patient. The US label needs no change for hypercalcemia of malignancy below creatinine 4.5 mg/dL; the cut is for myeloma and bone metastases.', 'Hyoscine butylbromide: "max 100 mg/day" (UK label, IM/IV) is shown with the palliative formulary figures (20 mg SC every 4 h, or 60-240 mg/24 h by continuous SC infusion), because 20 mg every 4 h is 120 mg/day.'],
+    th: ['ภาวะฉุกเฉิน แคลเซียมสูง: zoledronic acid ไม่บอกให้ลดขนาดที่ CrCl 30-60 กับทุกรายอีก ฉลากสหรัฐฯ ไม่ต้องปรับสำหรับแคลเซียมสูงจากมะเร็งเมื่อ creatinine ต่ำกว่า 4.5 มก./ดล. การลดขนาดใช้กับมะเร็งไขกระดูกและมะเร็งแพร่กระจายไปกระดูก', 'Hyoscine butylbromide: แสดง "สูงสุด 100 มก./วัน" (ฉลากอังกฤษ สำหรับ IM/IV) ร่วมกับตัวเลขตำรายาประคับประคอง (20 มก. SC ทุก 4 ชม. หรือ 60-240 มก./24 ชม. แบบหยด SC ต่อเนื่อง) เพราะ 20 มก. ทุก 4 ชม. เท่ากับ 120 มก./วัน'],
+  },
   {
     version: '1.0.28',
     date: '2026-12-31',

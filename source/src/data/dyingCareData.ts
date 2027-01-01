@@ -264,8 +264,8 @@ export const ANTICIPATORY_PRESCRIBING = [
     symptomTh: 'เสมหะคั่งในคอหอย (Death Rattle)',
     drugEn: 'Hyoscine butylbromide (Buscopan®)',
     drugTh: 'Hyoscine butylbromide (Buscopan® 20 mg/mL)',
-    doseEn: '20 mg SC every 4-6 hours PRN or regular (Max 100 mg/day)',
-    doseTh: '20 มก. ฉีดใต้ผิวหนัง (SC) ทุก 4-6 ชม. เมื่อมีอาการหรือฉีดประจำ (สูงสุด 100 มก./วัน)',
+    doseEn: '20 mg SC every 4-6 hours PRN or regular (UK label max 100 mg/day is for IM/IV; by continuous SC infusion 60-240 mg/24 h, Duke-NUS palliative formulary)',
+    doseTh: '20 มก. ฉีดใต้ผิวหนัง (SC) ทุก 4-6 ชม. เมื่อมีอาการหรือฉีดประจำ (ฉลากอังกฤษ สูงสุด 100 มก./วัน สำหรับ IM/IV; แบบหยด SC ต่อเนื่อง 60-240 มก./24 ชม. ตำรายาประคับประคอง Duke-NUS)',
     route: 'SC',
     rationaleEn: 'Anticholinergic that inhibits new salivary and respiratory secretions without crossing blood-brain barrier.'
   },

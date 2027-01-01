@@ -241,13 +241,13 @@ export const PALLIATIVE_EMERGENCIES: PalliativeEmergency[] = [
       'หยุดยาที่เพิ่มแคลเซียม: ยาขับปัสสาวะกลุ่มไธอะไซด์, วิตามินดี, แคลเซียมเม็ด'
     ],
     medicationsEn: [
-      'Zoledronic Acid 4 mg IV infusion over 15 minutes (reduce dose if CrCl 30-60 mL/min; use caution if CrCl < 30).',
+      'Zoledronic Acid 4 mg IV infusion over at least 15 minutes. Hypercalcemia of malignancy: the US label needs no dose change for mild to moderate kidney impairment (creatinine below 4.5 mg/dL); the reduction for CrCl 30-60 mL/min is for myeloma and bone metastases. Check creatinine before each dose and rehydrate first.',
       'Pamidronate 60 - 90 mg IV infusion over 2-4 hours.',
       'Salmon Calcitonin 4 - 8 IU/kg SC or IM every 12 hours for 24-48 hours (tachyphylaxis occurs thereafter).',
       'Dexamethasone 4 - 8 mg IV/PO daily (effective for steroid-responsive hematologic tumors: myeloma, lymphoma).'
     ],
     medicationsTh: [
-      'Zoledronic Acid 4 มก. ผสมสารน้ำหยดเข้าหลอดเลือดดำใน 15 นาที (ปรับลดขนาดหากค่าการทำงานไตบกพร่อง)',
+      'Zoledronic Acid 4 มก. หยดเข้าหลอดเลือดดำอย่างน้อย 15 นาที ภาวะแคลเซียมสูงจากมะเร็ง: ฉลากสหรัฐฯ ไม่ต้องลดขนาดเมื่อไตบกพร่องเล็กน้อยถึงปานกลาง (creatinine ต่ำกว่า 4.5 มก./ดล.) ส่วนการลดขนาดตาม CrCl 30-60 มล./นาทีใช้กับมะเร็งไขกระดูกและมะเร็งแพร่กระจายไปกระดูก ตรวจ creatinine ก่อนให้ทุกครั้งและให้สารน้ำก่อน',
       'Pamidronate 60 - 90 มก. หยดเข้าหลอดเลือดดำใน 2-4 ชั่วโมง',
       'Salmon Calcitonin 4 - 8 ยูนิต/กก. ฉีด SC หรือ IM ทุก 12 ชม. ในช่วง 24-48 ชม. แรก (จะเกิดภาวะดื้อยาหลังจากนั้น)',
       'Dexamethasone 4 - 8 มก. IV/PO วันละครั้ง (ได้ผลดีในมะเร็งต่อมน้ำเหลืองและมัยอิโลมา)'
