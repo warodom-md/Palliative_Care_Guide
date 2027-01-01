@@ -17,7 +17,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { Language, OpioidDrug } from '../types';
-import { OPIOID_DRUGS, THAI_CPG_FENTANYL_TABLE } from '../data/opioidData';
+import { OPIOID_DRUGS, THAI_CPG_FENTANYL_TABLE, US_LABEL_FENTANYL_ABOVE } from '../data/opioidData';
 import { safeStore } from '../store';
 
 // Tablets/capsules that come in fixed strengths: the dose is rounded DOWN to what can be made up
@@ -32,11 +32,18 @@ const PRODUCTS: Record<string, { strengths: number[]; perDay: number }> = {
 // IV/SC fentanyl for patients already on opioids: the Thai CPG Table 9.1.3 patch band for the oral morphine
 // equivalent, given as the same mcg/h by infusion (x24 = mcg/day). Below the table (< 20 mg OME/day) it falls back
 // to 100 : 1 (100 mcg IV fentanyl = 10 mg IV morphine = 30 mg oral morphine).
+// Patch band for an oral morphine equivalent: the Thai table, then (above 584 mg/day) the US label's next bands.
+// null above the last band (1124 mg/day): the app shows N/A there instead of guessing.
+const fentBand = (ome: number) => {
+  const thai = THAI_CPG_FENTANYL_TABLE.find((r) => ome <= r.maxOralMorphine);
+  if (thai) return { row: thai, us: false };
+  const us = US_LABEL_FENTANYL_ABOVE.find((r) => ome <= r.maxOralMorphine);
+  return us ? { row: us, us: true } : null;
+};
 const fentIvPerDayFromOme = (ome: number) => {
   if (ome < THAI_CPG_FENTANYL_TABLE[0].minOralMorphine) return Math.round((ome / 0.3) * 10) / 10;
-  const row = THAI_CPG_FENTANYL_TABLE.find((r) => ome <= r.maxOralMorphine);
-  const perHour = row ? row.patchDoseMcgHr : Math.round(ome / 2.4 / 25) * 25;
-  return perHour * 24;
+  const b = fentBand(ome);
+  return b ? b.row.patchDoseMcgHr * 24 : 0;
 };
 
 // Largest amount <= perDose that is an exact sum of the strengths, with the fewest units
@@ -187,7 +194,11 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
   let calculatedTargetDose = 0;
   // Below the first CPG row (< 20 mg OME/day) a patch is not indicated
   const belowPatchRange = targetDrug.id === 'fentanyl_patch' && targetOme < THAI_CPG_FENTANYL_TABLE[0].minOralMorphine;
-  const matchedRow = THAI_CPG_FENTANYL_TABLE.find((r) => targetOme <= r.maxOralMorphine);
+  const band = fentBand(targetOme);
+  const matchedRow = band ? band.row : undefined;
+  // Above the last band (1124 mg/day) there is no source: N/A, for the patch and for IV/SC fentanyl
+  const abovePatchRange = (targetDrug.id === 'fentanyl_patch' || targetDrug.id === 'fentanyl_parenteral') && !belowPatchRange && !band;
+  const patchNA = belowPatchRange || abovePatchRange;
   const fentIvBelow = targetDrug.id === 'fentanyl_parenteral' && targetOme < THAI_CPG_FENTANYL_TABLE[0].minOralMorphine;
   if (targetDrug.id === 'fentanyl_patch') {
     if (belowPatchRange) {
@@ -195,8 +206,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     } else if (matchedRow) {
       calculatedTargetDose = matchedRow.patchDoseMcgHr;
     } else {
-      // Linear approximation for very high doses
-      calculatedTargetDose = Math.round(targetOme / 2.4 / 25) * 25;
+      calculatedTargetDose = 0; // above the last band: N/A
     }
   } else if (targetDrug.id === 'fentanyl_parenteral') {
     calculatedTargetDose = fentIvPerDayFromOme(targetOme);
@@ -230,7 +240,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     : (omeParts.length > 1 ? `${omeParts.map(r1).join(' + ')} = ` : '') +
     `${r1(ome24h)} OME` +
     (crossTolerancePercent ? ` −${crossTolerancePercent}% = ${r1(targetOme)} OME` : '') +
-    (((targetDrug.id === 'fentanyl_patch' && !belowPatchRange) || (targetDrug.id === 'fentanyl_parenteral' && !fentIvBelow)) && matchedRow ? ` → CPG ${matchedRow.oralMorphineRange.replace(' mg/day', '')}` : '');
+    (((targetDrug.id === 'fentanyl_patch' && !belowPatchRange) || (targetDrug.id === 'fentanyl_parenteral' && !fentIvBelow)) && matchedRow ? ` → ${band && band.us ? 'US label' : 'CPG'} ${matchedRow.oralMorphineRange.replace(' mg/day', '')}` : '');
 
   // Tramadol: published ratios vary (about 5-10 : 1). The main result stays at 10 : 1 (Thai CPG p. 91); this is the other end.
   const isTram = (id: string) => id.startsWith('tramadol');
@@ -238,8 +248,8 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     if (targetDrug.id === 'fentanyl_parenteral') return fentIvPerDayFromOme(ome);
     if (targetDrug.id === 'fentanyl_patch') {
       if (ome < THAI_CPG_FENTANYL_TABLE[0].minOralMorphine) return 0;
-      const row = THAI_CPG_FENTANYL_TABLE.find((r) => ome <= r.maxOralMorphine);
-      return row ? row.patchDoseMcgHr : Math.round(ome / 2.4 / 25) * 25;
+      const b = fentBand(ome);
+      return b ? b.row.patchDoseMcgHr : 0;
     }
     return r1(ome * targetDrug.factorFromOralMorphine);
   };
@@ -256,17 +266,17 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
     : '';
 
   // IV/SC fentanyl result explained as an infusion rate
-  const fentIvLine = noDose || targetDrug.id !== 'fentanyl_parenteral'
+  const fentIvLine = noDose || abovePatchRange || targetDrug.id !== 'fentanyl_parenteral'
     ? ''
     : fentIvBelow
       ? (en ? `Below Table 9.1.3 (< 20 mg OME/day): 100 : 1 ratio used, about ${r1(roundedTargetDose / 24)} mcg/h` : `ต่ำกว่าตาราง 9.1.3 (< 20 มก. OME/วัน): ใช้อัตราส่วน 100 : 1 ประมาณ ${r1(roundedTargetDose / 24)} mcg/ชม.`)
-      : (en ? `= ${r1(roundedTargetDose / 24)} mcg/h by IV/SC infusion (patch band, same mcg/h)` : `= ${r1(roundedTargetDose / 24)} mcg/ชม. หยด IV/SC (ช่วงแผ่นแปะ ใช้ mcg/ชม. เท่ากัน)`);
+      : (en ? `= ${r1(roundedTargetDose / 24)} mcg/h by IV/SC infusion (patch band, same mcg/h). The single-dose ratio 100 : 1 would give about ${r1(targetOme / 0.3 / 24)} mcg/h, so check this dose against the patient` : `= ${r1(roundedTargetDose / 24)} mcg/ชม. หยด IV/SC (ช่วงแผ่นแปะ ใช้ mcg/ชม. เท่ากัน) ถ้าใช้อัตราส่วนครั้งเดียว 100 : 1 จะได้ประมาณ ${r1(targetOme / 0.3 / 24)} mcg/ชม. ควรเทียบขนาดนี้กับผู้ป่วยก่อนให้`);
 
   // Swap: the result becomes the current regimen (units differ, so the dose is carried over too)
   const handleSwap = () => {
     if (sources.length > 1) return;
     setTargetDrugId(sources[0].id);
-    setSources([{ id: targetDrugId, dose: noDose || belowPatchRange ? 0 : roundedTargetDose }]);
+    setSources([{ id: targetDrugId, dose: noDose || patchNA ? 0 : roundedTargetDose }]);
   };
 
   // Fixed-strength products: round the per-dose amount down to what can be made up from real tablets/capsules
@@ -328,7 +338,9 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
       ? `\n   (Calculated ${r1(roundedTargetDose)} mg/day, rounded down to available strengths).`
       : '';
 
-    if (belowPatchRange) {
+    if (abovePatchRange) {
+      regularRx = `1. ${targetDrug.nameEn} not calculated: ${Math.round(targetOme * 10) / 10} mg OME/day is above the last band of the tables used (1124 mg/day).\n   Ask a palliative care or pain specialist.`;
+    } else if (belowPatchRange) {
       regularRx = `1. Fentanyl patch not indicated: ${Math.round(targetOme * 10) / 10} mg OME/day is below the CPG minimum (20 mg/day).\n   Use a low-dose oral/SC opioid instead.`;
     } else if (targetDrug.id === 'fentanyl_patch') {
       regularRx = `1. Fentanyl Transdermal Patch ${roundedTargetDose} mcg/hr\n   Apply 1 patch transdermally every 72 hours (3 days).\n   (Keep the previous opioid for 24 hours after the first patch, CPG p. 93).`;
@@ -423,7 +435,7 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
           ? `${fmtN(rawRatio)} ${fromFirst.unit} : 1 ${targetDrug.unit}`
           : `1 ${fromFirst.unit} : ${fmtN(1 / rawRatio)} ${targetDrug.unit}`);
 
-  const resultText = noDose || belowPatchRange ? 'N/A' : `${roundedTargetDose} ${targetDrug.unit}`;
+  const resultText = noDose || patchNA ? 'N/A' : `${roundedTargetDose} ${targetDrug.unit}`;
 
   return (
     <div className="space-y-4 md:space-y-6 animate-fadeIn pb-16 lg:pb-0">
@@ -701,10 +713,10 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
             <span className={labelCls}>{en ? 'Equianalgesic dose' : 'ขนาดยาเทียบเคียง'}</span>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl sm:text-5xl font-extrabold text-indigo-600 dark:text-indigo-300">
-                {noDose || belowPatchRange ? 'N/A' : roundedTargetDose}
+                {noDose || patchNA ? 'N/A' : roundedTargetDose}
               </span>
               <span className="text-lg font-bold text-slate-500 dark:text-slate-400">
-                {noDose || belowPatchRange ? '' : targetDrug.unit}
+                {noDose || patchNA ? '' : targetDrug.unit}
               </span>
             </div>
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 mt-0.5">{shortName(targetDrug)}</p>
@@ -740,10 +752,24 @@ export const OpioidCalcTab: React.FC<OpioidCalcTabProps> = ({ language, standalo
             </p>
           )}
 
-          {targetDrug.id === 'fentanyl_patch' && !noDose && !belowPatchRange && (
+          {targetDrug.id === 'fentanyl_patch' && !noDose && !patchNA && (
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>{en ? 'Not for first-line titration: switch to the patch only once pain is stable on another opioid. It takes 12-24 h to act, so keep the previous opioid for 24 h after the first patch (CPG p. 93).' : 'ไม่ใช้เป็นอันดับแรกในการปรับยา: เปลี่ยนเป็นแผ่นแปะเมื่อปวดคงที่ด้วยโอปิออยด์ตัวอื่นแล้วเท่านั้น แผ่นแปะออกฤทธิ์ช้า 12-24 ชม. ให้ยาเดิมต่ออีก 24 ชม. หลังแปะแผ่นแรก (CPG หน้า 93)'}</span>
+            </div>
+          )}
+
+          {!noDose && !patchNA && band && band.us && (targetDrug.id === 'fentanyl_patch' || targetDrug.id === 'fentanyl_parenteral') && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <span>{en ? 'Above the Thai CPG table (over 584 mg oral morphine/day): this band is from the US fentanyl patch label, Table 2, not from the Thai CPG. Over 100 mcg/h needs several patches.' : 'สูงกว่าตารางของ CPG ไทย (morphine กินเกิน 584 มก./วัน): ช่วงนี้มาจากฉลาก fentanyl แผ่นแปะของสหรัฐฯ ตาราง 2 ไม่ใช่จาก CPG ไทย ขนาดเกิน 100 mcg/ชม. ต้องใช้หลายแผ่น'}</span>
+            </div>
+          )}
+
+          {!noDose && abovePatchRange && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <span>{en ? 'Above 1124 mg oral morphine/day, the last band of the Thai CPG and US label tables: no source, so no fentanyl dose is shown. Ask a palliative care or pain specialist.' : 'สูงกว่า morphine กิน 1124 มก./วัน ซึ่งเป็นช่วงสุดท้ายของตารางใน CPG ไทยและฉลากสหรัฐฯ: ไม่มีแหล่งอ้างอิง จึงไม่แสดงขนาด fentanyl ควรปรึกษาแพทย์ผู้เชี่ยวชาญด้านประคับประคองหรือระงับปวด'}</span>
             </div>
           )}
 
