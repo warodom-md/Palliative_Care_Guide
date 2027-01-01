@@ -82,7 +82,7 @@ async function opioid() {
     check(`${ome} mg oral morphine to IV/SC fentanyl: ${want}`, big() === want, big());
   }
   await set(dose(), '30');
-  check('30 mg oral morphine to IV/SC fentanyl: also shows the 100 : 1 figure', /100 : 1 would give about 4\.2 mcg\/h/.test(result()), result());
+  check('30 mg oral morphine to IV/SC fentanyl: also shows the opioid-naive 100 : 1 figure', /100 : 1 gives about 4\.2 mcg\/h/.test(result()), result());
   await set($('#op-to'), 'fentanyl_patch');
   await click(button(/^25%$/));
   await set(dose(), '60');
